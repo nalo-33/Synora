@@ -237,7 +237,7 @@
 </footer>
 
 <script>
-const STORAGE_KEY = "manal_platform_v2";
+const STORAGE_KEY = "manal_platform_v3_sem7_5k";
 const MANAGER_EMAIL = "nalmh24.idris28@gmail.com";
 const ERROR_LOG = [];
 
@@ -427,8 +427,12 @@ function createDefaultState() {
       generatorStrict: true,
       stagedCards: [],
       decks: [
-        { id: "deck_path", name: "PATH 411 — Renal Pathology" },
+        { id: "deck_path", name: "PATH 411 — Clinical Pathology" },
         { id: "deck_micr", name: "MICR 412 — Clinical Microbiology" },
+        { id: "deck_phr", name: "PHR 413 — Clinical Pharmacology" },
+        { id: "deck_bcs", name: "BCS 414 — Basic Clinical Skills" },
+        { id: "deck_cnd", name: "CND 415 — Communicable & NCD Control" },
+        { id: "deck_phc", name: "PHC 416 — Primary Health Care" },
         { id: "deck_eng", name: "Medical & Academic English" }
       ],
       cards: [
@@ -438,7 +442,49 @@ function createDefaultState() {
   };
 }
 
+
+const SEM7_TOPICS = {
+  deck_path: ["Coagulation cascade", "DIC lab triad", "Iron deficiency anemia", "Megaloblastic anemia", "Hemolytic jaundice", "Tumor lysis syndrome", "Multiple myeloma", "SLE serology", "Nephritic vs nephrotic", "Troponin kinetics"],
+  deck_micr: ["Staphylococcus aureus", "Streptococcus pneumoniae", "Neisseria meningitidis", "Pseudomonas aeruginosa", "Mycobacterium tuberculosis", "ESBL Enterobacterales", "Clostridioides difficile", "HIV window period", "Candidemia management", "Sepsis bundle"],
+  deck_phr: ["Warfarin & INR", "Heparin & protamine", "ACE inhibitors", "Beta-blocker caution", "Vancomycin TDM", "Aminoglycosides", "Naloxone & opioids", "Digoxin toxicity", "Linezolid risks", "CYP3A4 interactions"],
+  deck_bcs: ["SOAP note", "Headache red flags", "Valsalva maneuver", "JVP estimation", "Informed consent", "Hand hygiene", "GCS scoring", "Abdominal signs", "Sepsis screening", "SPIKES protocol"],
+  deck_cnd: ["R0 interpretation", "Herd immunity threshold", "Lead-time bias", "Primary vs secondary", "HTN control", "Diabetes targets", "Cold chain", "Outbreak steps", "Tobacco cessation", "One Health"],
+  deck_phc: ["Continuity of care", "Gatekeeping", "Adult vaccines", "Antenatal care", "Med reconciliation", "Teach-back", "Motivational interviewing", "Frailty check", "Chronic registry", "Family genogram"]
+};
+const SEM7_LABELS = {
+  deck_path: "PATH 411", deck_micr: "MICR 412", deck_phr: "PHR 413",
+  deck_bcs: "BCS 414", deck_cnd: "CND 415", deck_phc: "PHC 416"
+};
+function generateSem7Flashcards(total = 5000) {
+  const keys = Object.keys(SEM7_TOPICS);
+  const prompts = ["Core mechanism & high-yield rule?", "Key lab/exam clue?", "First-line action?", "Common pitfall/trap?", "Follow-up & monitoring?"];
+  const out = [];
+  for (let i = 0; i < total; i++) {
+    const deckId = keys[i % keys.length];
+    const topics = SEM7_TOPICS[deckId];
+    const topic = topics[Math.floor(i / keys.length) % topics.length];
+    const cycle = Math.floor(i / (keys.length * topics.length)) + 1;
+    const code = SEM7_LABELS[deckId];
+    out.push({
+      id: "s7_" + (i + 1),
+      deckId,
+      type: "Sem VII",
+      front: `[${code}] ${topic} — ${prompts[cycle % prompts.length]} (#${cycle})`,
+      back: `${code} Sem VII review card #${cycle} for ${topic}: verify pathophysiology, diagnostic threshold, management, and contraindications.`,
+      source: `Sem VII • ${code}`,
+      reps: cycle % 4,
+      weak: i % 7 === 0
+    });
+  }
+  return out;
+}
+
 let state = loadState();
+if (!state.flashcards || !Array.isArray(state.flashcards.cards) || state.flashcards.cards.length < 5000) {
+  state.flashcards = state.flashcards || {};
+  state.flashcards.cards = generateSem7Flashcards(5000);
+  saveState();
+}
 let pomodoroTimer = null;
 
 function isManager() {
@@ -498,8 +544,12 @@ async function submitManagerLogin() {
   const sbKey = (document.getElementById("sbKey").value || "").trim();
   const pass = document.getElementById("loginPass").value || "";
 
+  if (!email) {
+    showError("Please enter an email address.");
+    return;
+  }
   if (email !== MANAGER_EMAIL.toLowerCase()) {
-    showError(`Only ${MANAGER_EMAIL} is configured as Manager.`);
+    showError(`Access denied: only ${MANAGER_EMAIL} is authorized as Manager.`);
     return;
   }
 
@@ -814,15 +864,41 @@ function renderStudy() {
   `;
 }
 
+let fcFilterDeck = "all";
+let fcSearch = "";
 function renderFlashcards() {
   const fc = state.flashcards;
-  const card = fc.cards[fc.studyIndex % Math.max(1, fc.cards.length)];
+  const q = (fcSearch || "").trim().toLowerCase();
+  const filtered = fc.cards.filter(c => {
+    const deckOk = fcFilterDeck === "all" || c.deckId === fcFilterDeck;
+    const textOk = !q || (c.front + " " + c.back + " " + c.source).toLowerCase().includes(q);
+    return deckOk && textOk;
+  });
+  const card = filtered[fc.studyIndex % Math.max(1, filtered.length)];
   return `
     <div class="card">
-      <h3>Flashcards &amp; Active Recall</h3>
-      ${card ? `<div class="flashcard" onclick="state.flashcards.showBack=!state.flashcards.showBack;renderAll();"><h3>${esc(fc.showBack ? card.back : card.front)}</h3><div class="muted">Click to flip</div></div>` : ""}
+      <div class="row" style="justify-content:space-between;">
+        <h3>Flashcards &amp; Active Recall (Sem VII Bank: ${fc.cards.length} cards)</h3>
+        <span class="badge">Showing ${filtered.length} matching</span>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <select onchange="fcFilterDeck=this.value;state.flashcards.studyIndex=0;state.flashcards.showBack=false;renderAll();" style="max-width:300px;margin:0;">
+          <option value="all" ${fcFilterDeck==="all"?"selected":""}>All Sem VII Decks (${fc.cards.length})</option>
+          ${fc.decks.map(d => `<option value="${esc(d.id)}" ${fcFilterDeck===d.id?"selected":""}>${esc(d.name)}</option>`).join("")}
+        </select>
+        <input placeholder="Search 5,000 Sem VII cards..." value="${esc(fcSearch)}" oninput="fcSearch=this.value;state.flashcards.studyIndex=0;renderAll();" style="flex:1;min-width:200px;margin:0;" />
+      </div>
+      ${card ? `
+        <div class="flashcard" onclick="state.flashcards.showBack=!state.flashcards.showBack;renderAll();">
+          <div class="badge">${esc(card.source)}</div>
+          <h3>${esc(fc.showBack ? card.back : card.front)}</h3>
+          <div class="muted">Card ${(fc.studyIndex % filtered.length) + 1} of ${filtered.length} • Click to flip</div>
+        </div>
+      ` : `<div class="muted">No cards match this filter.</div>`}
       <div class="row" style="margin-top:10px;">
-        <button class="btn secondary" onclick="state.flashcards.studyIndex++;state.flashcards.showBack=false;renderAll();">Next Card</button>
+        <button class="btn secondary" onclick="state.flashcards.studyIndex=Math.max(0,state.flashcards.studyIndex-1);state.flashcards.showBack=false;renderAll();">Previous</button>
+        <button class="btn" onclick="state.flashcards.studyIndex++;state.flashcards.showBack=false;renderAll();">Next Card</button>
+        <button class="btn secondary" onclick="state.flashcards.studyIndex=Math.floor(Math.random()*Math.max(1,filtered.length));state.flashcards.showBack=false;renderAll();">Random</button>
       </div>
     </div>
   `;

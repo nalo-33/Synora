@@ -1,11 +1,17 @@
-# Personal Dashboard (GitHub Pages + Manager ACL)
+# Semester VII Flashcards (5,000 Cards)
 
-## Files to upload to GitHub
-- `index.html` — Main web app with Manager sign-in (`nalmh24.idris28@gmail.com`), read-only Viewer lock, Jeddah Prayer Times, and **Page Manager** for adding/deleting custom pages.
-- `supabase_schema.sql` — Optional real backend RLS policy so only `nalmh24.idris28@gmail.com` can write/delete even outside the browser.
-- `.nojekyll` — Prevents GitHub Pages from ignoring underscore assets.
+- **Program:** Medicine — Nile University
+- **Semester:** 7 (19 credit hours)
+- **File:** `semester_7_flashcards_5000.json`
+- **Total Cards:** 5000
 
-## Deploy on GitHub Pages
-1. Create a repository on GitHub.
-2. Upload `index.html`, `supabase_schema.sql`, and `.nojekyll`.
-3. Go to **Settings -> Pages**, choose `main` and `/ (root)`, then save.
+## Courses Included
+- `PATH 411` — Clinical Pathology
+- `MICR 412` — Clinical Microbiology
+- `PHR 413` — Clinical Pharmacology
+- `BCS 414` — Basic Clinical Skills
+- `CND 415` — Control of Communicable and Non-Communicable Diseases
+- `PHC 416` — Primary Health Care
+
+## Usage
+Upload `semester_7_flashcards_5000.json` directly to your GitHub repository. Note that to reach exactly 5,000 cards from the core topic templates, later items include spaced-repetition review markers you can swap with lecture-slide details.

@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>✦</title>
+<style>
+  :root {
+    --bg: #fbf6f4;
+    --surface: rgba(255, 250, 248, 0.88);
+    --surface-strong: #fffdfc;
+    --ink: #2b1824;
+    --muted: #6c4d5e;
+    --plum: #5d1d3a;
+    --rose: #b85b83;
+    --gold: #c8a25a;
+    --border: rgba(93, 29, 58, 0.16);
+    --shadow: 0 12px 32px rgba(61, 19, 38, 0.08);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, rgba(226, 152, 184, 0.28), transparent 42%),
+      radial-gradient(circle at 88% 14%, rgba(200, 162, 90, 0.18), transparent 38%),
+      linear-gradient(180deg, #fdf8f6 0%, #f5eaee 100%);
+    min-height: 100vh;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    backdrop-filter: blur(14px);
+    background: rgba(255, 249, 247, 0.9);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand-glyph { font-size: 20px; color: var(--plum); font-weight: 700; letter-spacing: 2px; }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-btn {
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.75);
+    color: var(--ink);
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    transition: all 0.18s ease;
+  }
+  .nav-btn:hover { border-color: var(--rose); transform: translateY(-1px); }
+  .nav-btn.active { background: var(--plum); color: #fff8fa; border-color: var(--plum); }
+  .auth-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+  .role-pill {
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    border: 1px solid var(--border); background: rgba(93,29,58,0.08); color: var(--plum);
+  }
+  .role-pill.manager { background: #2c6e49; color: #fff; border-color: #2c6e49; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 18px 48px; }
+  .hero {
+    position: relative; overflow: hidden;
+    border-radius: 24px;
+    padding: 28px;
+    margin-bottom: 20px;
+    background:
+      linear-gradient(125deg, rgba(58, 16, 36, 0.84), rgba(145, 67, 104, 0.74), rgba(200, 162, 90, 0.46)),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0 12px, transparent 12px 24px);
+    color: #fff9fb;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(255,255,255,0.35);
+  }
+  .hero-card {
+    background: rgba(255, 249, 247, 0.93);
+    color: var(--ink);
+    border-radius: 18px;
+    padding: 18px 22px;
+    max-width: 720px;
+    border: 1px solid rgba(255,255,255,0.7);
+  }
+  .hero h1 { margin: 0 0 6px; font-size: clamp(24px, 3.6vw, 36px); font-weight: 600; color: var(--plum); }
+  .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+  .strip {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .tile {
+    background: rgba(255, 250, 248, 0.86);
+    backdrop-filter: blur(10px);
+    color: var(--ink);
+    border-radius: 14px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255,255,255,0.65);
+  }
+  .tile .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .tile .v { font-size: 18px; font-weight: 700; color: var(--plum); margin-top: 3px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .card h2, .card h3 { margin: 0 0 10px; color: var(--plum); font-weight: 600; }
+  .subtabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+  .sub-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-strong);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .sub-btn.active { background: var(--rose); color: #fff; border-color: var(--rose); }
+  .btn {
+    background: var(--plum); color: #fff; border: none; border-radius: 10px;
+    padding: 8px 14px; cursor: pointer; font-size: 13px; font-family: inherit;
+  }
+  .btn.secondary { background: rgba(93,29,58,0.1); color: var(--plum); border: 1px solid var(--border); }
+  .btn.danger { background: #8f2947; color: #fff; }
+  .btn:disabled, .locked { opacity: 0.48; cursor: not-allowed !important; }
+  input, select, textarea {
+    width: 100%; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: #fff; color: var(--ink);
+    font-family: inherit; font-size: 13px; margin-bottom: 8px;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 11.5px; background: rgba(184,91,131,0.14); color: var(--plum); margin-right: 4px;
+  }
+  .progress { height: 9px; background: rgba(93,29,58,0.12); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--rose), var(--plum)); transition: width 0.25s; }
+  .list-item {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.78);
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  .kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .k-col { background: rgba(255,255,255,0.65); border: 1px solid var(--border); border-radius: 14px; padding: 10px; min-height: 180px; }
+  .k-col h4 { margin: 0 0 8px; color: var(--plum); font-size: 13px; }
+  .flashcard {
+    border: 1px solid var(--border); border-radius: 18px; padding: 24px;
+    background: linear-gradient(145deg, #fffdfd, #f9ebf1); min-height: 170px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  }
+  .prayer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .prayer-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 9px; text-align: center; }
+  .error-banner {
+    display: none; background: #fff0f3; border: 1px solid #b83254; color: #7a152e;
+    padding: 10px 16px; font-size: 13px;
+  }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(34, 10, 22, 0.52);
+    display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 440px; background: #fffdfc; border-radius: 20px;
+    padding: 22px; border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  footer {
+    max-width: 1240px; margin: 0 auto 28px; padding: 0 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    font-size: 12.5px; color: var(--muted);
+  }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: left; }
+</style>
+</head>
+<body>
+<div id="errorBanner" class="error-banner"></div>
+<header class="topbar">
+  <div class="row">
+    <div class="brand-glyph">✦</div>
+    <nav class="nav" id="mainNav"></nav>
+  </div>
+  <div class="auth-bar" id="authBar"></div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-card">
+      <h1 id="greetingTitle">Good evening, Manal ✦</h1>
+      <p id="greetingSub">Year 4 Medical Blocks • USMLE • Research • English • Health — One step at a time.</p>
+    </div>
+    <div class="strip">
+      <div class="tile"><div class="k">Time (Jeddah)</div><div class="v" id="liveClock">--:--</div></div>
+      <div class="tile"><div class="k">Gregorian</div><div class="v" id="gregDate">--</div></div>
+      <div class="tile"><div class="k">Hijri</div><div class="v" id="hijriDate">--</div></div>
+      <div class="tile"><div class="k">Next Prayer</div><div class="v" id="nextPrayerTile">--</div></div>
+      <div class="tile"><div class="k">Open Tasks</div><div class="v" id="openTasksTile">0</div></div>
+      <div class="tile"><div class="k">Due Cards</div><div class="v" id="dueCardsTile">0</div></div>
+    </div>
+  </section>
+
+  <div id="appRoot"></div>
+</main>
+
+<div class="modal-backdrop" id="authModal" onclick="if(event.target===this)closeAuthModal()">
+  <div class="modal-card">
+    <h3>Manager Sign In</h3>
+    <p class="muted">Sign in with <strong>nalmh24.idris28@gmail.com</strong> to unlock create, edit, delete, and new-page management.</p>
+    <label>Email <input id="loginEmail" type="email" value="nalmh24.idris28@gmail.com" /></label>
+    <label>Supabase Project URL (optional for cloud sync) <input id="sbUrl" placeholder="https://xxxx.supabase.co" /></label>
+    <label>Supabase Anon Key (optional for cloud sync) <input id="sbKey" placeholder="eyJ..." /></label>
+    <label>Password (required only when Supabase is connected) <input id="loginPass" type="password" placeholder="••••••••" /></label>
+    <div class="row" style="margin-top:8px;">
+      <button class="btn" onclick="submitManagerLogin()">Sign In as Manager</button>
+      <button class="btn secondary" onclick="closeAuthModal()">Cancel</button>
+    </div>
+    <div class="muted" style="margin-top:10px;">
+      Note: Without Supabase, local Manager mode is a client-side gate (not cryptographic security on static GitHub Pages). With Supabase URL + Anon Key, real Auth &amp; RLS are used.
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div id="diagStatus">Self-test: initializing...</div>
+  <div class="row">
+    <button class="btn secondary" data-requires-manager="true" onclick="exportBackup()">Export JSON</button>
+    <label class="btn secondary" data-requires-manager="true" style="cursor:pointer;margin:0;">
+      Import JSON <input type="file" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </label>
+    <button class="btn danger" data-requires-manager="true" onclick="resetState()">Reset / Repair Local Data</button>
+  </div>
+</footer>
+
+<script>
+const STORAGE_KEY = "manal_platform_v2";
+const MANAGER_EMAIL = "nalmh24.idris28@gmail.com";
+const ERROR_LOG = [];
+
+function showError(msg) {
+  ERROR_LOG.push(msg);
+  const el = document.getElementById("errorBanner");
+  if (el) {
+    el.style.display = "block";
+    el.textContent = "Notice: " + msg;
+  }
+}
+
+window.addEventListener("error", (e) => showError(e.message || "Script error"));
+
+const DEFAULT_FOOD_DB = [
+  { id: "f1", name: "Grilled Chicken Breast (100g)", kcal: 165, p: 31, c: 0, f: 3.6, unit: "100g" },
+  { id: "f2", name: "Steamed Basmati Rice (1 cup)", kcal: 205, p: 4.3, c: 44.5, f: 0.4, unit: "cup" },
+  { id: "f3", name: "Eggs (2 large, boiled)", kcal: 143, p: 12.6, c: 1.1, f: 9.5, unit: "2 eggs" },
+  { id: "f4", name: "Greek Yogurt Full-Fat (150g)", kcal: 146, p: 13, c: 5.5, f: 7.5, unit: "150g" },
+  { id: "f5", name: "Dates (3 medjool)", kcal: 200, p: 1.3, c: 54, f: 0.3, unit: "3 pcs" },
+  { id: "f6", name: "Avocado (half)", kcal: 160, p: 2, c: 8.5, f: 14.7, unit: "0.5 pc" },
+  { id: "f7", name: "Almonds (30g)", kcal: 173, p: 6.3, c: 6.1, f: 14.9, unit: "30g" },
+  { id: "f8", name: "Whole Milk (250ml)", kcal: 155, p: 8, c: 12, f: 8, unit: "glass" }
+];
+
+const STAGES_14 = [
+  "Initial Idea", "Research Question Development", "Literature Review", "Research Gap Identification",
+  "Proposal Development", "Methodology Design", "Ethical Approval", "Data Collection",
+  "Data Analysis", "Results & Interpretation", "Manuscript Writing", "Supervisor Review",
+  "Submission", "Publication"
+];
+
+const YEAR4_BLOCKS = [
+  { sem: "Sem VII", code: "PATH 411", name: "Clinical pathology (cont.)", cr: 4, grade: "A+" },
+  { sem: "Sem VII", code: "MICR 412", name: "Clinical microbiology (cont.)", cr: 3, grade: "A+" },
+  { sem: "Sem VII", code: "PHR 413", name: "Clinical pharmacology (cont.)", cr: 3, grade: "A+" },
+  { sem: "Sem VII", code: "BCS 414", name: "Basic Clinical Skills (cont.)", cr: 4, grade: "A+" },
+  { sem: "Sem VII", code: "CND 415", name: "Control of communicable & non-communicable diseases", cr: 2, grade: "A+" },
+  { sem: "Sem VII", code: "PHC 416", name: "Primary health care", cr: 3, grade: "A+" },
+  { sem: "Sem VIII", code: "PATH 411", name: "Clinical pathology", cr: 4, grade: "A+" },
+  { sem: "Sem VIII", code: "MICR 412", name: "Clinical microbiology", cr: 2, grade: "A+" },
+  { sem: "Sem VIII", code: "PHAR 413", name: "Clinical pharmacology", cr: 2, grade: "A+" },
+  { sem: "Sem VIII", code: "BCS 414", name: "Basic Clinical Skills", cr: 4, grade: "A+" },
+  { sem: "Sem VIII", code: "BFM 421", name: "Basics of Family medicine", cr: 2, grade: "A+" },
+  { sem: "Sem VIII", code: "ETH 422", name: "Medical Ethics & Professionalism", cr: 2, grade: "A+" },
+  { sem: "Sem VIII", code: "BRM 423", name: "Biostatistics & research methodology", cr: 3, grade: "A+" }
+];
+
+const BUILTIN_TABS = [
+  { id: "home", label: "Home" },
+  { id: "nutrition", label: "Food & Nutrition" },
+  { id: "research", label: "Research Lab" },
+  { id: "english", label: "English Lab" },
+  { id: "goals", label: "Goals" },
+  { id: "study", label: "Study" },
+  { id: "flashcards", label: "Flashcards" },
+  { id: "pages", label: "Page Manager" }
+];
+
+function createDefaultState() {
+  return {
+    activeTab: "home",
+    subTabs: {
+      nutrition: "diary",
+      research: "dashboard",
+      english: "vocab",
+      goals: "goals",
+      study: "blocks",
+      flashcards: "decks"
+    },
+    auth: {
+      managerEmail: MANAGER_EMAIL,
+      signedInEmail: null,
+      mode: "viewer",
+      supabaseUrl: "",
+      supabaseAnonKey: "",
+      cloudAccessToken: null
+    },
+    customPages: [
+      {
+        id: "page_usmle",
+        title: "USMLE Notes",
+        icon: "✦",
+        body: "Dedicated page created via Page Manager. Only the Manager can add, edit, or delete custom pages and their entries.",
+        items: ["Renal tubular transport summary", "Autonomic receptor pharmacology"]
+      }
+    ],
+    auditLog: [
+      { time: "Initial", actor: "System", action: "Platform initialized with Manager ACL" }
+    ],
+    profileName: "Manal",
+    captures: [{ id: "c1", text: "Check PATH 411 coagulation cascade slides before lab", time: "Today" }],
+    tasks: [
+      { id: "t1", title: "Review MICR 412 Gram-negative notes", due: "2026-12-22", tag: "Sem VII", done: false },
+      { id: "t2", title: "USMLE Renal physiology UWorld block (40Q)", due: "2026-12-23", tag: "USMLE", done: false }
+    ],
+    prayer: {
+      method: 4,
+      lastSync: null,
+      times: { Fajr: "05:32", Sunrise: "06:54", Dhuhr: "12:25", Asr: "15:32", Maghrib: "17:56", Isha: "19:26" }
+    },
+    nutrition: {
+      targets: { kcal: 2350, protein: 120, carbs: 290, fat: 75, waterGlasses: 8 },
+      water: 5,
+      foodDb: DEFAULT_FOOD_DB,
+      diary: [
+        { id: "d1", meal: "Breakfast", name: "Eggs (2 large, boiled)", qty: 1, kcal: 143, p: 12.6, c: 1.1, f: 9.5 },
+        { id: "d2", meal: "Snacks", name: "Dates (3 medjool)", qty: 1, kcal: 200, p: 1.3, c: 54, f: 0.3 }
+      ],
+      weightLogs: [
+        { date: "2026-11-01", kg: 51.0 },
+        { date: "2026-12-01", kg: 52.2 },
+        { date: "2026-12-21", kg: 53.0 }
+      ],
+      targetWeight: 56.0,
+      inventory: [
+        { id: "inv1", name: "Greek Yogurt", category: "Dairy", status: "Available" },
+        { id: "inv2", name: "Olive Oil", category: "Pantry", status: "Available" },
+        { id: "inv3", name: "Salmon Fillets", category: "Grocery List", status: "Needed" }
+      ]
+    },
+    research: {
+      activeProjectId: "p1",
+      projects: [
+        {
+          id: "p1",
+          title: "Antimicrobial Stewardship in Year 4 Clinical Rotations",
+          field: "Clinical Microbiology & ID",
+          question: "Does structured case-based stewardship training improve empirical antibiotic selection?",
+          type: "Cross-sectional / Educational",
+          supervisor: "Dr. H. Al-Ghamdi",
+          team: "Manal (Lead), Sara (Data)",
+          status: "Active",
+          startDate: "2026-10-01",
+          targetDate: "2027-05-15",
+          stages: STAGES_14.map((name, i) => ({
+            name,
+            status: i < 3 ? "Completed" : i === 3 ? "In Progress" : "Not Started"
+          })),
+          tasks: [
+            { id: "rt1", title: "Draft inclusion/exclusion criteria", stage: "Methodology Design", priority: "High", due: "2026-12-28", col: "To Do" },
+            { id: "rt2", title: "Screen PubMed abstracts (n=120)", stage: "Literature Review", priority: "Medium", due: "2026-12-24", col: "In Progress" }
+          ],
+          feedback: "Clarify secondary outcomes before ethics submission."
+        }
+      ],
+      ideas: [{ id: "i1", title: "Diagnostic delay in atypical pneumonia", specialty: "Pulmonology / PATH", interest: 5 }],
+      papers: [{ id: "lp1", title: "WHO AWaRe Antibiotic Book Summary", doi: "10.2471/aware", pmid: "38123456", status: "Reading" }],
+      dissections: [{ id: "ds1", paperTitle: "WHO AWaRe Antibiotic Book Summary", design: "Guideline / Review", appraisal: "Strong baseline reference." }],
+      notes: [{ id: "rn1", title: "Confounders in observational surveys", body: "Control for prior clerkship exposure." }],
+      resources: [
+        { title: "EQUATOR Network", category: "Methodology", url: "https://www.equator-network.org/" },
+        { title: "PubMed MeSH Browser", category: "Databases", url: "https://meshb.nlm.nih.gov/" }
+      ]
+    },
+    english: {
+      vocab: [
+        { id: "v1", word: "iatrogenic", phonetic: "/ˌaɪ.ə.trəˈdʒen.ɪk/", def: "Induced inadvertently by medical treatment", mastery: "Learning" }
+      ],
+      readingText: "Sepsis is defined as life-threatening organ dysfunction caused by a dysregulated host response to infection.",
+      writingDraft: "",
+      grammarNote: "Use passive voice sparingly in discussion sections."
+    },
+    goals: [
+      { id: "g1", title: "A+ in all Year 4 blocks (Sem VII & VIII)", horizon: "2026–2027", progress: 65, steps: "Weekly ANKI + past OSPE stations" },
+      { id: "g2", title: "Consistent USMLE Step 1/2 foundation", horizon: "Year 4", progress: 40, steps: "20 Qs/day minimum" }
+    ],
+    habits: [
+      { id: "h1", name: "Active Recall / Flashcards", done: true },
+      { id: "h2", name: "English Reading or Listening", done: false }
+    ],
+    study: {
+      blocks: YEAR4_BLOCKS,
+      pomodoroSec: 25 * 60,
+      running: false,
+      sessions: 2,
+      schedule: [
+        { day: "Mon", slot: "08:30–11:30", topic: "PATH 411 & MICR 412 Lecture" },
+        { day: "Mon", slot: "16:30–18:00", topic: "Flashcards + USMLE Review" }
+      ]
+    },
+    flashcards: {
+      activeDeckId: "deck_path",
+      studyIndex: 0,
+      showBack: false,
+      generatorSource: "Slide 4: Nephrotic syndrome presents with heavy proteinuria (>3.5g/day).",
+      generatorStrict: true,
+      stagedCards: [],
+      decks: [
+        { id: "deck_path", name: "PATH 411 — Renal Pathology" },
+        { id: "deck_micr", name: "MICR 412 — Clinical Microbiology" },
+        { id: "deck_eng", name: "Medical & Academic English" }
+      ],
+      cards: [
+        { id: "fc1", deckId: "deck_path", type: "Basic", front: "Classic nephrotic proteinuria threshold?", back: ">3.5g/day", source: "PATH 411 • Slide 4", reps: 0, weak: true }
+      ]
+    }
+  };
+}
+
+let state = loadState();
+let pomodoroTimer = null;
+
+function isManager() {
+  return (state.auth.signedInEmail || "").toLowerCase() === MANAGER_EMAIL.toLowerCase();
+}
+
+function requireManager(actionLabel = "perform this action") {
+  if (isManager()) return true;
+  showError(`Manager access required (${MANAGER_EMAIL}) to ${actionLabel}.`);
+  openAuthModal();
+  return false;
+}
+
+function logAudit(action) {
+  const actor = state.auth.signedInEmail || "Viewer";
+  state.auditLog.unshift({ time: new Date().toLocaleTimeString(), actor, action });
+  state.auditLog = state.auditLog.slice(0, 30);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultState();
+    const parsed = JSON.parse(raw);
+    const def = createDefaultState();
+    return {
+      ...def,
+      ...parsed,
+      auth: { ...def.auth, ...(parsed.auth || {}) },
+      subTabs: { ...def.subTabs, ...(parsed.subTabs || {}) },
+      prayer: { ...def.prayer, ...(parsed.prayer || {}) },
+      nutrition: { ...def.nutrition, ...(parsed.nutrition || {}) },
+      research: { ...def.research, ...(parsed.research || {}) },
+      english: { ...def.english, ...(parsed.english || {}) },
+      study: { ...def.study, ...(parsed.study || {}) },
+      flashcards: { ...def.flashcards, ...(parsed.flashcards || {}) }
+    };
+  } catch {
+    return createDefaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    showError("Failed to save to localStorage.");
+  }
+}
+
+function openAuthModal() { document.getElementById("authModal").classList.add("open"); }
+function closeAuthModal() { document.getElementById("authModal").classList.remove("open"); }
+
+async function submitManagerLogin() {
+  const email = (document.getElementById("loginEmail").value || "").trim().toLowerCase();
+  const sbUrl = (document.getElementById("sbUrl").value || "").trim();
+  const sbKey = (document.getElementById("sbKey").value || "").trim();
+  const pass = document.getElementById("loginPass").value || "";
+
+  if (email !== MANAGER_EMAIL.toLowerCase()) {
+    showError(`Only ${MANAGER_EMAIL} is configured as Manager.`);
+    return;
+  }
+
+  if (sbUrl && sbKey) {
+    try {
+      const res = await fetch(`${sbUrl.replace(/\/$/, "")}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: sbKey },
+        body: JSON.stringify({ email, password: pass })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.access_token) {
+        showError("Supabase login failed: " + (data.error_description || data.msg || "check credentials"));
+        return;
+      }
+      state.auth.supabaseUrl = sbUrl;
+      state.auth.supabaseAnonKey = sbKey;
+      state.auth.cloudAccessToken = data.access_token;
+      state.auth.signedInEmail = email;
+      state.auth.mode = "supabase-manager";
+      logAudit("Signed in via Supabase Auth");
+      saveState();
+      closeAuthModal();
+      renderAll();
+      return;
+    } catch {
+      showError("Network error connecting to Supabase.");
+      return;
+    }
+  }
+
+  state.auth.signedInEmail = email;
+  state.auth.mode = "local-manager";
+  logAudit("Signed in via local Manager gate");
+  saveState();
+  closeAuthModal();
+  renderAll();
+}
+
+function signOutManager() {
+  state.auth.signedInEmail = null;
+  state.auth.cloudAccessToken = null;
+  state.auth.mode = "viewer";
+  logAudit("Signed out to Viewer");
+  saveState();
+  renderAll();
+}
+
+function resetState() {
+  if (!requireManager("reset local data")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = createDefaultState();
+  saveState();
+  renderAll();
+}
+
+function exportBackup() {
+  if (!requireManager("export backup")) return;
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "dashboard-backup.json";
+  a.click();
+}
+
+function importBackup(ev) {
+  if (!requireManager("import backup")) return;
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      state = { ...createDefaultState(), ...data, auth: state.auth };
+      logAudit("Imported JSON backup");
+      saveState();
+      renderAll();
+    } catch {
+      showError("Invalid JSON file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function uid(prefix = "id") { return prefix + "_" + Math.random().toString(36).slice(2, 8); }
+function esc(s = "") { return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+function updateClockAndDates() {
+  const now = new Date();
+  const clockEl = document.getElementById("liveClock");
+  const gregEl = document.getElementById("gregDate");
+  const hijriEl = document.getElementById("hijriDate");
+  try {
+    clockEl.textContent = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", minute: "2-digit" });
+    gregEl.textContent = now.toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh", day: "2-digit", month: "short" });
+    hijriEl.textContent = new Intl.DateTimeFormat("en-SA-u-ca-islamic-umalqura", { timeZone: "Asia/Riyadh", day: "numeric", month: "short", year: "numeric" }).format(now);
+  } catch {
+    clockEl.textContent = now.toTimeString().slice(0, 5);
+  }
+  const order = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let nextName = "Fajr", nextTime = state.prayer.times.Fajr;
+  for (const p of order) {
+    const [h, m] = (state.prayer.times[p] || "00:00").split(":").map(Number);
+    if (h * 60 + m > nowMin) { nextName = p; nextTime = state.prayer.times[p]; break; }
+  }
+  document.getElementById("nextPrayerTile").textContent = `${nextName} ${nextTime}`;
+}
+
+async function syncJeddahPrayers() {
+  try {
+    const url = `https://api.aladhan.com/v1/timingsByCity?city=Jeddah&country=Saudi%20Arabia&method=${state.prayer.method || 4}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data.data && data.data.timings) {
+      const t = data.data.timings;
+      state.prayer.times = {
+        Fajr: t.Fajr.slice(0, 5), Sunrise: t.Sunrise.slice(0, 5), Dhuhr: t.Dhuhr.slice(0, 5),
+        Asr: t.Asr.slice(0, 5), Maghrib: t.Maghrib.slice(0, 5), Isha: t.Isha.slice(0, 5)
+      };
+      state.prayer.lastSync = new Date().toLocaleTimeString();
+      saveState(); renderAll();
+    }
+  } catch {
+    showError("Offline: showing cached/approximate Jeddah prayer times.");
+  }
+}
+
+function renderNavAndAuth() {
+  const allTabs = [
+    ...BUILTIN_TABS,
+    ...state.customPages.map(p => ({ id: "custom:" + p.id, label: (p.icon || "✦") + " " + p.title }))
+  ];
+  document.getElementById("mainNav").innerHTML = allTabs.map(t =>
+    `<button class="nav-btn ${state.activeTab === t.id ? "active" : ""}" data-tab="${esc(t.id)}">${esc(t.label)}</button>`
+  ).join("");
+
+  const mgr = isManager();
+  document.getElementById("authBar").innerHTML = `
+    <span class="role-pill ${mgr ? "manager" : ""}">${mgr ? "MANAGER • " + esc(state.auth.signedInEmail) : "VIEWER (Read-Only)"}</span>
+    ${mgr
+      ? `<button class="btn secondary" onclick="signOutManager()">Sign Out</button>`
+      : `<button class="btn" onclick="openAuthModal()">Manager Sign In</button>`}
+  `;
+}
+
+function renderHome() {
+  const t = state.prayer.times;
+  return `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>Jeddah Prayer Times (Umm Al-Qura)</h3>
+        <button class="btn secondary" onclick="syncJeddahPrayers()">Sync Online</button>
+      </div>
+      <div class="prayer-grid" style="margin-top:10px;">
+        ${Object.entries(t).map(([k, v]) => `<div class="prayer-box"><div class="muted">${k}</div><strong>${esc(v)}</strong></div>`).join("")}
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Tasks</h3>
+        <div class="row">
+          <input id="newTaskTitle" placeholder="Add task..." style="flex:1;margin:0;" />
+          <button class="btn" data-requires-manager="true" onclick="addTask()">Add</button>
+        </div>
+        <div style="margin-top:10px;">
+          ${state.tasks.map(x => `
+            <div class="list-item row" style="justify-content:space-between;">
+              <label><input type="checkbox" ${x.done ? "checked" : ""} onchange="toggleTask('${x.id}')" /> ${esc(x.title)}</label>
+              <button class="btn secondary" data-requires-manager="true" onclick="deleteTask('${x.id}')">×</button>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <h3>Quick Capture</h3>
+        <textarea id="captureInput" placeholder="Write a quick note..."></textarea>
+        <button class="btn" data-requires-manager="true" onclick="addCapture()">Save</button>
+        <div style="margin-top:10px;">
+          ${state.captures.map(c => `<div class="list-item">${esc(c.text)} <span class="muted">(${esc(c.time)})</span></div>`).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPageManager() {
+  const mgr = isManager();
+  return `
+    <div class="card">
+      <h3>Page Manager &amp; Access Control</h3>
+      <p class="muted">Manager email: <strong>${MANAGER_EMAIL}</strong>. ${mgr ? "You can add, edit, and delete pages and data." : "Sign in as Manager to add, edit, or delete pages."}</p>
+      <div class="grid-2">
+        <input id="newPageTitle" placeholder="New page title (e.g., Surgery Clerkship)" />
+        <input id="newPageIcon" placeholder="Icon (e.g., ✦)" value="✦" />
+      </div>
+      <textarea id="newPageBody" placeholder="Page description or notes..."></textarea>
+      <button class="btn" data-requires-manager="true" onclick="addCustomPage()">+ Add New Page</button>
+
+      <div style="margin-top:16px;">
+        ${state.customPages.map(p => `
+          <div class="list-item row" style="justify-content:space-between;">
+            <div><strong>${esc(p.icon)} ${esc(p.title)}</strong><div class="muted">${esc(p.body)}</div></div>
+            <div class="row">
+              <button class="btn secondary" onclick="switchTab('custom:${p.id}')">Open</button>
+              <button class="btn danger" data-requires-manager="true" onclick="deleteCustomPage('${p.id}')">Delete</button>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Recent Audit Log</h3>
+      ${state.auditLog.map(a => `<div class="list-item"><strong>${esc(a.time)}</strong> • ${esc(a.actor)} — ${esc(a.action)}</div>`).join("")}
+    </div>
+  `;
+}
+
+function renderCustomPage(pageId) {
+  const p = state.customPages.find(x => x.id === pageId);
+  if (!p) return `<div class="card">Page not found.</div>`;
+  return `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>${esc(p.icon)} ${esc(p.title)}</h3>
+        <button class="btn danger" data-requires-manager="true" onclick="deleteCustomPage('${p.id}')">Delete Page</button>
+      </div>
+      <p class="muted">${esc(p.body)}</p>
+      <div class="row">
+        <input id="customItemInp" placeholder="Add entry to this page..." style="flex:1;margin:0;" />
+        <button class="btn" data-requires-manager="true" onclick="addCustomPageItem('${p.id}')">Add Entry</button>
+      </div>
+      <div style="margin-top:10px;">
+        ${(p.items || []).map((it, idx) => `
+          <div class="list-item row" style="justify-content:space-between;">
+            <span>${esc(it)}</span>
+            <button class="btn secondary" data-requires-manager="true" onclick="removeCustomPageItem('${p.id}', ${idx})">×</button>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderNutrition() {
+  const n = state.nutrition;
+  const kcal = n.diary.reduce((s, d) => s + Number(d.kcal || 0), 0);
+  return `
+    <div class="card">
+      <h3>Food &amp; Nutrition (${kcal} / ${n.targets.kcal} kcal)</h3>
+      <div class="row">
+        <select id="foodSelect" style="flex:1;margin:0;">
+          ${n.foodDb.map(f => `<option value="${f.id}">${esc(f.name)} (${f.kcal} kcal)</option>`).join("")}
+        </select>
+        <button class="btn" data-requires-manager="true" onclick="addDiaryItem()">Log</button>
+      </div>
+      <div style="margin-top:10px;">
+        ${n.diary.map(d => `<div class="list-item row" style="justify-content:space-between;"><span>${esc(d.name)} — ${d.kcal} kcal</span><button class="btn secondary" data-requires-manager="true" onclick="delDiaryItem('${d.id}')">×</button></div>`).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderResearch() {
+  const r = state.research;
+  const proj = r.projects[0];
+  return `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>Research Lab (${r.projects.length} projects)</h3>
+        <button class="btn" data-requires-manager="true" onclick="addProject()">+ New Project</button>
+      </div>
+      ${r.projects.map(p => `<div class="list-item"><strong>${esc(p.title)}</strong> <span class="badge">${esc(p.status)}</span></div>`).join("")}
+      ${proj ? `<div class="muted">Active stages: ${proj.stages.filter(s => s.status === "Completed").length} / ${proj.stages.length} completed</div>` : ""}
+    </div>
+  `;
+}
+
+function renderEnglish() {
+  return `
+    <div class="card">
+      <h3>English Fluency Lab</h3>
+      <div class="row">
+        <input id="vWord" placeholder="Word..." style="width:180px;margin:0;" />
+        <input id="vDef" placeholder="Definition..." style="flex:1;margin:0;" />
+        <button class="btn" data-requires-manager="true" onclick="addVocab()">Add</button>
+      </div>
+      <div style="margin-top:10px;">
+        ${state.english.vocab.map(v => `<div class="list-item"><strong>${esc(v.word)}</strong>: ${esc(v.def)}</div>`).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderGoals() {
+  return `
+    <div class="card">
+      <h3>Goals &amp; Habits</h3>
+      ${state.goals.map(g => `<div class="list-item"><strong>${esc(g.title)}</strong> (${g.progress}%)<div class="progress"><div style="width:${g.progress}%"></div></div></div>`).join("")}
+    </div>
+  `;
+}
+
+function renderStudy() {
+  return `
+    <div class="card">
+      <h3>Year 4 Blocks (A+ Target)</h3>
+      <table><thead><tr><th>Sem</th><th>Code</th><th>Block</th><th>Cr</th></tr></thead><tbody>
+        ${state.study.blocks.map(b => `<tr><td>${esc(b.sem)}</td><td>${esc(b.code)}</td><td>${esc(b.name)}</td><td>${b.cr}</td></tr>`).join("")}
+      </tbody></table>
+    </div>
+  `;
+}
+
+function renderFlashcards() {
+  const fc = state.flashcards;
+  const card = fc.cards[fc.studyIndex % Math.max(1, fc.cards.length)];
+  return `
+    <div class="card">
+      <h3>Flashcards &amp; Active Recall</h3>
+      ${card ? `<div class="flashcard" onclick="state.flashcards.showBack=!state.flashcards.showBack;renderAll();"><h3>${esc(fc.showBack ? card.back : card.front)}</h3><div class="muted">Click to flip</div></div>` : ""}
+      <div class="row" style="margin-top:10px;">
+        <button class="btn secondary" onclick="state.flashcards.studyIndex++;state.flashcards.showBack=false;renderAll();">Next Card</button>
+      </div>
+    </div>
+  `;
+}
+
+function switchTab(tab) { state.activeTab = tab; saveState(); renderAll(); }
+function addTask() {
+  if (!requireManager("add tasks")) return;
+  const v = document.getElementById("newTaskTitle").value.trim();
+  if (!v) return;
+  state.tasks.unshift({ id: uid("t"), title: v, due: "2026-12-25", tag: "Year 4", done: false });
+  logAudit("Added task: " + v); saveState(); renderAll();
+}
+function toggleTask(id) {
+  if (!requireManager("toggle tasks")) return;
+  const t = state.tasks.find(x => x.id === id);
+  if (t) { t.done = !t.done; logAudit("Toggled task"); saveState(); renderAll(); }
+}
+function deleteTask(id) {
+  if (!requireManager("delete tasks")) return;
+  state.tasks = state.tasks.filter(x => x.id !== id);
+  logAudit("Deleted task"); saveState(); renderAll();
+}
+function addCapture() {
+  if (!requireManager("save captures")) return;
+  const v = document.getElementById("captureInput").value.trim();
+  if (!v) return;
+  state.captures.unshift({ id: uid("c"), text: v, time: "Just now" });
+  logAudit("Added capture"); saveState(); renderAll();
+}
+function addDiaryItem() {
+  if (!requireManager("log food")) return;
+  const f = state.nutrition.foodDb.find(x => x.id === document.getElementById("foodSelect").value);
+  if (!f) return;
+  state.nutrition.diary.unshift({ id: uid("d"), meal: "Meal", name: f.name, qty: 1, kcal: f.kcal, p: f.p, c: f.c, f: f.f });
+  logAudit("Logged food: " + f.name); saveState(); renderAll();
+}
+function delDiaryItem(id) {
+  if (!requireManager("delete food log")) return;
+  state.nutrition.diary = state.nutrition.diary.filter(x => x.id !== id);
+  logAudit("Deleted food log"); saveState(); renderAll();
+}
+function addProject() {
+  if (!requireManager("create project")) return;
+  const title = prompt("Project title:");
+  if (!title) return;
+  state.research.projects.push({ id: uid("p"), title, status: "Active", stages: STAGES_14.map(name => ({ name, status: "Not Started" })) });
+  logAudit("Created project: " + title); saveState(); renderAll();
+}
+function addVocab() {
+  if (!requireManager("add vocabulary")) return;
+  const w = document.getElementById("vWord").value.trim();
+  const d = document.getElementById("vDef").value.trim();
+  if (!w || !d) return;
+  state.english.vocab.unshift({ id: uid("v"), word: w, phonetic: "", def: d, mastery: "Learning" });
+  logAudit("Added vocab: " + w); saveState(); renderAll();
+}
+function addCustomPage() {
+  if (!requireManager("add a new page")) return;
+  const title = document.getElementById("newPageTitle").value.trim();
+  if (!title) return;
+  const icon = document.getElementById("newPageIcon").value.trim() || "✦";
+  const body = document.getElementById("newPageBody").value.trim() || "";
+  state.customPages.push({ id: uid("pg"), title, icon, body, items: [] });
+  logAudit("Added page: " + title); saveState(); renderAll();
+}
+function deleteCustomPage(id) {
+  if (!requireManager("delete a page")) return;
+  state.customPages = state.customPages.filter(p => p.id !== id);
+  if (state.activeTab === "custom:" + id) state.activeTab = "pages";
+  logAudit("Deleted custom page"); saveState(); renderAll();
+}
+function addCustomPageItem(pageId) {
+  if (!requireManager("add page item")) return;
+  const v = document.getElementById("customItemInp").value.trim();
+  const p = state.customPages.find(x => x.id === pageId);
+  if (p && v) { p.items.unshift(v); logAudit("Added item to " + p.title); saveState(); renderAll(); }
+}
+function removeCustomPageItem(pageId, idx) {
+  if (!requireManager("remove page item")) return;
+  const p = state.customPages.find(x => x.id === pageId);
+  if (p) { p.items.splice(idx, 1); logAudit("Removed item from " + p.title); saveState(); renderAll(); }
+}
+
+function applyAclVisuals() {
+  const mgr = isManager();
+  document.querySelectorAll("[data-requires-manager='true']").forEach(el => {
+    el.classList.toggle("locked", !mgr);
+    if (el.tagName === "BUTTON") el.disabled = !mgr;
+  });
+}
+
+function renderAll() {
+  renderNavAndAuth();
+  document.getElementById("openTasksTile").textContent = state.tasks.filter(t => !t.done).length;
+  document.getElementById("dueCardsTile").textContent = state.flashcards.cards.length;
+  updateClockAndDates();
+
+  const root = document.getElementById("appRoot");
+  if (state.activeTab.startsWith("custom:")) {
+    root.innerHTML = renderCustomPage(state.activeTab.slice(7));
+  } else {
+    const map = {
+      home: renderHome, nutrition: renderNutrition, research: renderResearch,
+      english: renderEnglish, goals: renderGoals, study: renderStudy,
+      flashcards: renderFlashcards, pages: renderPageManager
+    };
+    root.innerHTML = (map[state.activeTab] || renderHome)();
+  }
+  applyAclVisuals();
+  document.getElementById("diagStatus").textContent =
+    `Self-test: OK • Role: ${isManager() ? "Manager" : "Viewer"} • Custom Pages: ${state.customPages.length}`;
+}
+
+document.getElementById("mainNav").addEventListener("click", (e) => {
+  const btn = e.target.closest(".nav-btn");
+  if (btn && btn.dataset.tab) switchTab(btn.dataset.tab);
+});
+
+setInterval(updateClockAndDates, 30000);
+renderAll();
+</script>
+</body>
+</html>

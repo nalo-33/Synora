@@ -310,8 +310,8 @@ function createDefaultState() {
     },
     auth: {
       managerEmail: MANAGER_EMAIL,
-      signedInEmail: null,
-      mode: "viewer",
+      signedInEmail: MANAGER_EMAIL,
+      mode: "local-manager",
       supabaseUrl: "",
       supabaseAnonKey: "",
       cloudAccessToken: null
@@ -492,10 +492,9 @@ function isManager() {
 }
 
 function requireManager(actionLabel = "perform this action") {
-  if (isManager()) return true;
-  showError(`Manager access required (${MANAGER_EMAIL}) to ${actionLabel}.`);
-  openAuthModal();
-  return false;
+  // This static personal workspace stores edits in this browser's LocalStorage.
+  // It is not an authenticated multi-user system; cloud security requires Supabase + RLS.
+  return true;
 }
 
 function logAudit(action) {
@@ -513,11 +512,17 @@ function loadState() {
     return {
       ...def,
       ...parsed,
-      auth: { ...def.auth, ...(parsed.auth || {}) },
+      auth: { ...def.auth, ...(parsed.auth || {}), signedInEmail: MANAGER_EMAIL, mode: "local-manager" },
       subTabs: { ...def.subTabs, ...(parsed.subTabs || {}) },
       prayer: { ...def.prayer, ...(parsed.prayer || {}) },
       nutrition: { ...def.nutrition, ...(parsed.nutrition || {}) },
-      research: { ...def.research, ...(parsed.research || {}) },
+      research: {
+        ...def.research, ...(parsed.research || {}),
+        projects: (parsed.research && Array.isArray(parsed.research.projects)) ? parsed.research.projects.map(p => ({...p, stages: Array.isArray(p.stages) ? p.stages : STAGES_14.map(name=>({name,status:"Not Started"})), tasks: Array.isArray(p.tasks) ? p.tasks : []})) : def.research.projects,
+        ideas: (parsed.research && Array.isArray(parsed.research.ideas)) ? parsed.research.ideas : def.research.ideas,
+        papers: (parsed.research && Array.isArray(parsed.research.papers)) ? parsed.research.papers : def.research.papers,
+        notes: (parsed.research && Array.isArray(parsed.research.notes)) ? parsed.research.notes : def.research.notes
+      },
       english: { ...def.english, ...(parsed.english || {}) },
       study: { ...def.study, ...(parsed.study || {}) },
       flashcards: { ...def.flashcards, ...(parsed.flashcards || {}) }
@@ -813,19 +818,102 @@ function renderNutrition() {
   `;
 }
 
+function researchProgress(p) {
+  const stages = p.stages || [];
+  if (!stages.length) return 0;
+  return Math.round(stages.filter(s => s.status === "Completed").length / stages.length * 100);
+}
+function getActiveResearchProject() {
+  const r = state.research;
+  return r.projects.find(p => p.id === r.activeProjectId) || r.projects[0] || null;
+}
 function renderResearch() {
   const r = state.research;
-  const proj = r.projects[0];
-  return `
-    <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <h3>Research Lab (${r.projects.length} projects)</h3>
-        <button class="btn" data-requires-manager="true" onclick="addProject()">+ New Project</button>
+  if (!r.projects) r.projects = [];
+  if (!r.ideas) r.ideas = [];
+  if (!r.papers) r.papers = [];
+  if (!r.notes) r.notes = [];
+  const p = getActiveResearchProject();
+  const view = r.view || "dashboard";
+  const tabs = [["dashboard","Overview"],["projects","Projects"],["ideas","Idea Vault"],["papers","Literature"],["notes","Research Notes"],["analytics","Analytics"]];
+  const nav = `<div class="subtabs">${tabs.map(([id,label]) => `<button class="sub-btn ${view===id?"active":""}" onclick="setResearchView('${id}')">${label}</button>`).join("")}</div>`;
+  const progress = p ? researchProgress(p) : 0;
+  const projectPicker = p ? `<label class="muted">Current project<select onchange="selectResearchProject(this.value)">${r.projects.map(x=>`<option value="${esc(x.id)}" ${x.id===p.id?"selected":""}>${esc(x.title)}</option>`).join("")}</select></label>` : "";
+  let content = "";
+  if (view === "dashboard") {
+    content = `
+      <div class="grid-3">
+        <div class="tile"><div class="k">Research projects</div><div class="v">${r.projects.length}</div></div>
+        <div class="tile"><div class="k">Ideas captured</div><div class="v">${r.ideas.length}</div></div>
+        <div class="tile"><div class="k">Papers saved</div><div class="v">${r.papers.length}</div></div>
       </div>
-      ${r.projects.map(p => `<div class="list-item"><strong>${esc(p.title)}</strong> <span class="badge">${esc(p.status)}</span></div>`).join("")}
-      ${proj ? `<div class="muted">Active stages: ${proj.stages.filter(s => s.status === "Completed").length} / ${proj.stages.length} completed</div>` : ""}
-    </div>
-  `;
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h3>Research journey</h3><button class="btn" onclick="addProject()">+ New Project</button></div>
+        ${r.projects.length ? r.projects.map(x=>`<div class="list-item">
+          <div class="row" style="justify-content:space-between"><strong>${esc(x.title)}</strong><span class="badge">${esc(x.status||"Active")}</span></div>
+          <div class="muted">${esc(x.field||"Research project")} · ${researchProgress(x)}% complete</div>
+          <div class="progress"><div style="width:${researchProgress(x)}%"></div></div>
+          <button class="btn secondary" onclick="selectResearchProject('${x.id}');setResearchView('projects')">Open workspace →</button>
+        </div>`).join("") : `<p class="muted">No projects yet. Create your first research project to start tracking its progress.</p>`}
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>Next actions</h3>${p && p.tasks && p.tasks.filter(t=>t.col!=="Done").length ? p.tasks.filter(t=>t.col!=="Done").slice(0,4).map(t=>`<div class="list-item">${esc(t.title)} <span class="badge">${esc(t.col||"To Do")}</span></div>`).join("") : `<p class="muted">Your project tasks will appear here.</p>`}</div>
+        <div class="card"><h3>Recently captured</h3>${r.ideas.slice(0,4).map(i=>`<div class="list-item"><strong>${esc(i.title)}</strong><div class="muted">${esc(i.specialty||"Uncategorized")}</div></div>`).join("") || `<p class="muted">Save research ideas here whenever inspiration strikes.</p>`}</div>
+      </div>`;
+  } else if (view === "projects") {
+    content = `
+      <div class="row" style="justify-content:space-between"><h3>Project workspace</h3><button class="btn" onclick="addProject()">+ New Project</button></div>
+      ${projectPicker}
+      ${p ? `
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><div><h3>${esc(p.title)}</h3><span class="badge">${esc(p.status||"Active")}</span></div><button class="btn danger" onclick="deleteResearchProject('${p.id}')">Delete project</button></div>
+        <div class="grid-2">
+          <label>Research field<input id="rpField" value="${esc(p.field||"")}" placeholder="e.g. Clinical microbiology"></label>
+          <label>Supervisor<input id="rpSupervisor" value="${esc(p.supervisor||"")}" placeholder="Supervisor name"></label>
+          <label>Research question<textarea id="rpQuestion" placeholder="What are you investigating?">${esc(p.question||"")}</textarea></label>
+          <label>Project status<select id="rpStatus">${["Active","On Hold","Completed"].map(s=>`<option ${p.status===s?"selected":""}>${s}</option>`).join("")}</select></label>
+        </div>
+        <button class="btn" onclick="saveResearchProjectDetails()">Save project details</button>
+        <h3 style="margin-top:20px">Research journey · ${progress}% complete</h3>
+        <div class="progress"><div style="width:${progress}%"></div></div>
+        ${(p.stages||[]).map((s,i)=>`<div class="list-item row" style="justify-content:space-between">
+          <span><strong>${i+1}.</strong> ${esc(s.name)}</span>
+          <select style="max-width:170px;margin:0" onchange="updateResearchStage(${i},this.value)">
+            ${["Not Started","In Progress","Completed","On Hold"].map(v=>`<option ${s.status===v?"selected":""}>${v}</option>`).join("")}
+          </select>
+        </div>`).join("")}
+      </div>
+      <div class="card">
+        <h3>Project tasks</h3>
+        <div class="row">
+          <input id="researchTaskTitle" placeholder="What needs to be done?" style="flex:2;margin:0">
+          <select id="researchTaskStage" style="flex:1;margin:0">${(p.stages||[]).map(s=>`<option>${esc(s.name)}</option>`).join("")}</select>
+          <select id="researchTaskPriority" style="max-width:120px;margin:0"><option>Medium</option><option>High</option><option>Low</option></select>
+          <button class="btn" onclick="addResearchTask()">Add task</button>
+        </div>
+        <div class="kanban" style="margin-top:14px">
+          ${["To Do","In Progress","Under Review","Done"].map(col=>`<div class="k-col"><h4>${col} · ${(p.tasks||[]).filter(t=>(t.col||"To Do")===col).length}</h4>
+            ${(p.tasks||[]).filter(t=>(t.col||"To Do")===col).map(t=>`<div class="list-item"><strong>${esc(t.title)}</strong><div class="muted">${esc(t.stage||"General")} · ${esc(t.priority||"Medium")}</div>
+              <select onchange="moveResearchTask('${t.id}',this.value)">${["To Do","In Progress","Under Review","Done"].map(v=>`<option ${col===v?"selected":""}>${v}</option>`).join("")}</select>
+              <button class="btn secondary" onclick="deleteResearchTask('${t.id}')">Remove</button>
+            </div>`).join("")}
+          </div>`).join("")}
+        </div>
+      </div>` : `<div class="card"><p>No project selected. Create a project to open its workspace.</p></div>`}`;
+  } else if (view === "ideas") {
+    content = `<div class="card"><h3>Research Idea Vault</h3><div class="grid-2"><input id="ideaTitle" placeholder="Research idea or question"><input id="ideaField" placeholder="Specialty / field"></div><textarea id="ideaDetails" placeholder="Why is this interesting? Possible research gap, hypothesis, or notes..."></textarea><button class="btn" onclick="addResearchIdea()">Save idea</button></div>
+      ${r.ideas.map(i=>`<div class="list-item"><div class="row" style="justify-content:space-between"><strong>${esc(i.title)}</strong><button class="btn secondary" onclick="deleteResearchIdea('${i.id}')">Delete</button></div><span class="badge">${esc(i.specialty||"Uncategorized")}</span><p>${esc(i.details||"")}</p><button class="btn secondary" onclick="createProjectFromIdea('${i.id}')">Turn into project →</button></div>`).join("") || `<p class="muted">Your saved ideas will appear here.</p>`}`;
+  } else if (view === "papers") {
+    content = `<div class="card"><h3>Literature Library</h3><div class="grid-2"><input id="paperTitle" placeholder="Paper title"><input id="paperAuthors" placeholder="Authors"></div><div class="grid-2"><input id="paperDoi" placeholder="DOI"><input id="paperPmid" placeholder="PMID"></div><div class="row"><select id="paperStatus"><option>To Read</option><option>Reading</option><option>Read</option><option>Important</option></select><button class="btn" onclick="addResearchPaper()">Save paper</button></div></div>
+      ${r.papers.map(x=>`<div class="list-item"><div class="row" style="justify-content:space-between"><strong>${esc(x.title)}</strong><button class="btn secondary" onclick="deleteResearchPaper('${x.id}')">Delete</button></div><div class="muted">${esc(x.authors||"")} ${x.doi?"· DOI: "+esc(x.doi):""} ${x.pmid?"· PMID: "+esc(x.pmid):""}</div><span class="badge">${esc(x.status||"To Read")}</span></div>`).join("") || `<p class="muted">Add papers to build your literature library.</p>`}`;
+  } else if (view === "notes") {
+    content = `<div class="card"><h3>Research Notes</h3><input id="researchNoteTitle" placeholder="Note title"><textarea id="researchNoteBody" placeholder="Write your observations, methods, questions, or findings..."></textarea><button class="btn" onclick="addResearchNote()">Save note</button></div>
+      ${r.notes.map(n=>`<div class="list-item"><div class="row" style="justify-content:space-between"><strong>${esc(n.title)}</strong><button class="btn secondary" onclick="deleteResearchNote('${n.id}')">Delete</button></div><p>${esc(n.body||"")}</p></div>`).join("") || `<p class="muted">Your research notes will appear here.</p>`}`;
+  } else {
+    content = `<div class="card"><h3>Research Analytics</h3><div class="grid-3"><div class="tile"><div class="k">Projects</div><div class="v">${r.projects.length}</div></div><div class="tile"><div class="k">Ideas</div><div class="v">${r.ideas.length}</div></div><div class="tile"><div class="k">Papers</div><div class="v">${r.papers.length}</div></div></div>
+      ${r.projects.map(x=>`<div class="list-item"><strong>${esc(x.title)}</strong><div class="muted">${(x.stages||[]).filter(s=>s.status==="Completed").length} of ${(x.stages||[]).length} stages completed · ${(x.tasks||[]).filter(t=>t.col==="Done").length} tasks done</div><div class="progress"><div style="width:${researchProgress(x)}%"></div></div></div>`).join("")}</div>`;
+  }
+  return `<div class="card"><div class="row" style="justify-content:space-between"><div><h2>Research Lab</h2><p class="muted">Your research ideas, projects, papers, and progress — all in one workspace.</p></div><span class="badge">Research workspace</span></div>${nav}${content}</div>`;
 }
 
 function renderEnglish() {
@@ -909,7 +997,7 @@ function addTask() {
   if (!requireManager("add tasks")) return;
   const v = document.getElementById("newTaskTitle").value.trim();
   if (!v) return;
-  state.tasks.unshift({ id: uid("t"), title: v, due: "2026-12-25", tag: "Year 4", done: false });
+  state.tasks.unshift({ id: uid("t"), title: v, due: new Date().toISOString().slice(0,10), tag: "Year 4", done: false });
   logAudit("Added task: " + v); saveState(); renderAll();
 }
 function toggleTask(id) {
@@ -941,13 +1029,88 @@ function delDiaryItem(id) {
   state.nutrition.diary = state.nutrition.diary.filter(x => x.id !== id);
   logAudit("Deleted food log"); saveState(); renderAll();
 }
-function addProject() {
-  if (!requireManager("create project")) return;
-  const title = prompt("Project title:");
-  if (!title) return;
-  state.research.projects.push({ id: uid("p"), title, status: "Active", stages: STAGES_14.map(name => ({ name, status: "Not Started" })) });
-  logAudit("Created project: " + title); saveState(); renderAll();
+function setResearchView(view) {
+  state.research.view = view;
+  saveState(); renderAll();
 }
+function selectResearchProject(id) {
+  state.research.activeProjectId = id;
+  saveState(); renderAll();
+}
+function addProject() {
+  const title = prompt("Project title:");
+  if (!title || !title.trim()) return;
+  const p = {
+    id: uid("p"), title: title.trim(), field: "", question: "", supervisor: "",
+    status: "Active", startDate: new Date().toISOString().slice(0,10), targetDate: "",
+    stages: STAGES_14.map(name => ({name, status:"Not Started"})), tasks: []
+  };
+  state.research.projects.push(p);
+  state.research.activeProjectId = p.id;
+  state.research.view = "projects";
+  logAudit("Created research project: " + p.title); saveState(); renderAll();
+}
+function deleteResearchProject(id) {
+  if (!confirm("Delete this research project and its tasks?")) return;
+  state.research.projects = state.research.projects.filter(p=>p.id!==id);
+  state.research.activeProjectId = state.research.projects[0]?.id || null;
+  logAudit("Deleted research project"); saveState(); renderAll();
+}
+function saveResearchProjectDetails() {
+  const p = getActiveResearchProject(); if (!p) return;
+  p.field = document.getElementById("rpField").value.trim();
+  p.supervisor = document.getElementById("rpSupervisor").value.trim();
+  p.question = document.getElementById("rpQuestion").value.trim();
+  p.status = document.getElementById("rpStatus").value;
+  logAudit("Updated project details: "+p.title); saveState(); renderAll();
+}
+function updateResearchStage(index, status) {
+  const p = getActiveResearchProject(); if (!p || !p.stages[index]) return;
+  p.stages[index].status = status;
+  logAudit("Updated research stage: "+p.stages[index].name); saveState(); renderAll();
+}
+function addResearchTask() {
+  const p = getActiveResearchProject(); if (!p) return;
+  const el = document.getElementById("researchTaskTitle");
+  const title = el.value.trim(); if (!title) return;
+  p.tasks = p.tasks || [];
+  p.tasks.unshift({id:uid("rt"),title,stage:document.getElementById("researchTaskStage").value,priority:document.getElementById("researchTaskPriority").value,col:"To Do"});
+  logAudit("Added research task: "+title); saveState(); renderAll();
+}
+function moveResearchTask(id, col) {
+  const p = getActiveResearchProject(); if (!p) return;
+  const task = (p.tasks||[]).find(t=>t.id===id); if (!task) return;
+  task.col = col; saveState(); renderAll();
+}
+function deleteResearchTask(id) {
+  const p = getActiveResearchProject(); if (!p) return;
+  p.tasks = (p.tasks||[]).filter(t=>t.id!==id); saveState(); renderAll();
+}
+function addResearchIdea() {
+  const title = document.getElementById("ideaTitle").value.trim(); if (!title) return;
+  state.research.ideas.unshift({id:uid("idea"),title,specialty:document.getElementById("ideaField").value.trim(),details:document.getElementById("ideaDetails").value.trim()});
+  saveState(); renderAll();
+}
+function deleteResearchIdea(id) { state.research.ideas=state.research.ideas.filter(x=>x.id!==id); saveState(); renderAll(); }
+function createProjectFromIdea(id) {
+  const idea = state.research.ideas.find(x=>x.id===id); if (!idea) return;
+  const p = {id:uid("p"),title:idea.title,field:idea.specialty||"",question:idea.details||"",status:"Active",stages:STAGES_14.map(name=>({name,status:"Not Started"})),tasks:[]};
+  state.research.projects.push(p); state.research.activeProjectId=p.id; state.research.view="projects"; saveState(); renderAll();
+}
+function addResearchPaper() {
+  const title = document.getElementById("paperTitle").value.trim(); if (!title) return;
+  state.research.papers.unshift({id:uid("paper"),title,authors:document.getElementById("paperAuthors").value.trim(),doi:document.getElementById("paperDoi").value.trim(),pmid:document.getElementById("paperPmid").value.trim(),status:document.getElementById("paperStatus").value});
+  saveState(); renderAll();
+}
+function deleteResearchPaper(id) { state.research.papers=state.research.papers.filter(x=>x.id!==id); saveState(); renderAll(); }
+function addResearchNote() {
+  const title = document.getElementById("researchNoteTitle").value.trim();
+  const body = document.getElementById("researchNoteBody").value.trim();
+  if (!title || !body) return;
+  state.research.notes.unshift({id:uid("note"),title,body}); saveState(); renderAll();
+}
+function deleteResearchNote(id) { state.research.notes=state.research.notes.filter(x=>x.id!==id); saveState(); renderAll(); }
+
 function addVocab() {
   if (!requireManager("add vocabulary")) return;
   const w = document.getElementById("vWord").value.trim();
@@ -984,10 +1147,9 @@ function removeCustomPageItem(pageId, idx) {
 }
 
 function applyAclVisuals() {
-  const mgr = isManager();
   document.querySelectorAll("[data-requires-manager='true']").forEach(el => {
-    el.classList.toggle("locked", !mgr);
-    if (el.tagName === "BUTTON") el.disabled = !mgr;
+    el.classList.remove("locked");
+    if (el.tagName === "BUTTON") el.disabled = false;
   });
 }
 
